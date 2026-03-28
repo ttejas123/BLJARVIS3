@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jarvis AI Explorer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --accent-primary: #38bdf8;
+            --accent-secondary: #818cf8;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --success: #34d399;
+            --error: #f87171;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.15) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, rgba(129, 140, 248, 0.15) 0, transparent 50%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 4rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 2rem;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 2rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(56, 189, 248, 0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-primary);
+            font-size: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-size: 1rem;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.3s ease, transform 0.1s active;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result-container {
+            min-height: 100px;
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 1rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+            display: none;
+        }
+
+        .result-container.active {
+            display: block;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(52, 211, 153, 0.1);
+            color: var(--success);
+            margin-top: 2rem;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>JARVIS AI EXPLORER</h1>
+        <div class="subtitle">Multi-Source Intelligence Node</div>
+    </header>
+
+    <div class="container">
+        <!-- Embedding API -->
+        <div class="card">
+            <div class="card-header">
+                <div class="icon">V</div>
+                <div class="card-title">Vector Embedding API</div>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">Generate high-dimensional semantic vectors using the Ollama Embed model.</p>
+            <textarea id="embed-input" placeholder="Enter text to generate embedding..."></textarea>
+            <button id="embed-btn" onclick="generateEmbedding()">Generate Vector</button>
+            <div id="embed-result" class="result-container"></div>
+        </div>
+
+        <!-- General API -->
+        <div class="card">
+            <div class="card-header">
+                <div class="icon">G</div>
+                <div class="card-title">General Logic API</div>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">Interact with the core reasoning engine for general purpose tasks.</p>
+            <textarea id="general-input" placeholder="Ask anything..."></textarea>
+            <button id="general-btn" onclick="generateGeneral()">Execute Logic</button>
+            <div id="general-result" class="result-container"></div>
+        </div>
+    </div>
+
+    <div id="connection-status" class="status-badge">
+        Server Online • Dual DB Instances Running
+    </div>
+
+    <script>
+        async function generateEmbedding() {
+            const btn = document.getElementById('embed-btn');
+            const resultBox = document.getElementById('embed-result');
+            const text = document.getElementById('embed-input').value;
+
+            if (!text) return;
+
+            btn.disabled = true;
+            btn.innerText = 'Calculating...';
+            resultBox.classList.remove('active');
+
+            try {
+                const response = await fetch('/api/ai/embedding', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                const data = await response.json();
+                resultBox.innerText = JSON.stringify(data.data || data, null, 2);
+                resultBox.classList.add('active');
+            } catch (error) {
+                resultBox.innerText = 'Error: ' + error.message;
+                resultBox.classList.add('active');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Generate Vector';
+            }
+        }
+
+        async function generateGeneral() {
+            const btn = document.getElementById('general-btn');
+            const resultBox = document.getElementById('general-result');
+            const prompt = document.getElementById('general-input').value;
+
+            if (!prompt) return;
+
+            btn.disabled = true;
+            btn.innerText = 'Thinking...';
+            resultBox.innerText = '';
+            resultBox.classList.add('active');
+
+            try {
+                const response = await fetch('/api/ai/general', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt })
+                });
+
+                if (!response.ok) throw new Error('Failed to connect to AI');
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    
+                    // Ollama sends multiple JSON objects or partial ones
+                    const lines = chunk.split('\n');
+                    for (const line of lines) {
+                        if (!line.trim()) continue;
+                        try {
+                            const parsed = JSON.parse(line);
+                            if (parsed.response) {
+                                resultBox.innerText += parsed.response;
+                                // Auto-scroll to bottom
+                                resultBox.scrollTop = resultBox.scrollHeight;
+                            }
+                        } catch (e) {
+                            // Partial JSON chunk, ignore or handle
+                        }
+                    }
+                }
+            } catch (error) {
+                resultBox.innerText = 'Error: ' + error.message;
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Execute Logic';
+            }
+        }
+
+        // Check health on load
+        window.addEventListener('load', async () => {
+            try {
+                const res = await fetch('/api/system/health');
+                const status = await res.json();
+                if (status.status !== 'success') {
+                    document.getElementById('connection-status').innerText = 'Server Warning';
+                    document.getElementById('connection-status').style.color = '#f87171';
+                }
+            } catch (e) {
+                document.getElementById('connection-status').innerText = 'Server Offline';
+                document.getElementById('connection-status').style.color = '#f87171';
+            }
+        });
+    </script>
+</body>
+</html>
