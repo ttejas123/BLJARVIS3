@@ -7,7 +7,9 @@
     "dev": "nodemon src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "db:restore": "PGPASSWORD=jarvis_password pg_restore -h localhost -p 5435 -U jarvis -d ai_db --clean --if-exists ai_db_dump.dump",
+    "db:dump": "PGPASSWORD=jarvis_password pg_dump -h localhost -p 5435 -U jarvis -d ai_db -F c -f ai_db_dump.dump"
   },
   "keywords": [],
   "author": "",
