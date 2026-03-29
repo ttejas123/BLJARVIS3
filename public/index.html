@@ -471,7 +471,9 @@
                         <div class="icon">📆</div>
                         <div class="card-title">Date Range Sync</div>
                     </div>
-                    <input type="number" id="range-account-id" placeholder="Account ID">
+                    <select id="range-account-id">
+                        <option value="">Select a Client Domain...</option>
+                    </select>
                     <div class="form-row" style="margin-top: 1rem;">
                         <input type="date" id="range-start-date">
                         <input type="date" id="range-end-date">
@@ -799,6 +801,7 @@
                     logSync(`✅ SUCCESS: ${data.message}`);
                     logSync(`Stats: ${data.data.total_synced} synced, ${data.data.total_skipped} skipped (numeric).`);
                     alert('Sync Successful!');
+                    fetchAccountList(); // Refresh the dropdown
                 } else {
                     logSync(`❌ ERROR: ${data.message}`, true);
                     alert('Sync Failed: ' + data.message);
@@ -812,10 +815,33 @@
             }
         }
 
+        async function fetchAccountList() {
+            const select = document.getElementById('range-account-id');
+            try {
+                const res = await fetch('/api/account/list');
+                const data = await res.json();
+                if (data.status === 'success') {
+                    // Keep the first default option
+                    select.innerHTML = '<option value="">Select a Client Domain...</option>';
+                    data.data.forEach(acc => {
+                        const opt = document.createElement('option');
+                        opt.value = acc.account_id;
+                        opt.textContent = acc.domain;
+                        select.appendChild(opt);
+                    });
+                }
+            } catch (e) {
+                console.error('Failed to fetch account list:', e);
+            }
+        }
+
+
 
         // --- System Health & Load ---
         window.addEventListener('load', async () => {
             fetchTables();
+            fetchAccountList();
+
             // Set default dates to today/yesterday for convenience
             const today = new Date().toISOString().split('T')[0];
             const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];

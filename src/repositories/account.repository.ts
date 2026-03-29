@@ -40,10 +40,19 @@ export class AccountRepository {
   }
 
   /**
+   * List all accounts from the dim_account table in the AI database.
+   */
+  static async listAccountsFromAi(): Promise<Account[]> {
+    const res = await aiPool.query('SELECT account_id, domain FROM dim_account ORDER BY domain ASC');
+    return res.rows;
+  }
+
+  /**
    * Get total count of accounts in dim_account.
    */
   static async getAccountCount(): Promise<number> {
     const res = await aiPool.query('SELECT COUNT(*) FROM dim_account');
     return parseInt(res.rows[0].count, 10);
   }
+
 }
