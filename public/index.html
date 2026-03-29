@@ -968,8 +968,17 @@
                                 case 'status':
                                     logNq(data.message);
                                     break;
+                                case 'plan':
+                                    logNq('📋 Execution Plan Created:');
+                                    const planStr = JSON.stringify(data.content, null, 2);
+                                    logNq(`<code style="display:block; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 4px; font-size: 0.8rem; white-space: pre-wrap;">${planStr}</code>`);
+                                    break;
+                                case 'sql_draft':
+                                    logNq('📝 SQL Drafted. Validating...');
+                                    sqlBox.innerText = data.content;
+                                    break;
                                 case 'attempt':
-                                    logNq(`🚀 Attempt ${data.count}: Generating SQL...`);
+                                    logNq(`🚀 Attempt ${data.count}: Running SQL...`);
                                     sqlBox.innerText = data.sql;
                                     break;
                                 case 'correction':
