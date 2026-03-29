@@ -360,6 +360,10 @@
                 <span class="nav-icon">📈</span>
                 <span class="nav-text">Revenue Sync</span>
             </div>
+            <div class="nav-item" onclick="switchView('natural-query', this)">
+                <span class="nav-icon">🤖</span>
+                <span class="nav-text">Natural Query</span>
+            </div>
         </nav>
 
         <button class="collapse-btn" onclick="toggleSidebar()">
@@ -502,6 +506,58 @@
                     </div>
                     <div id="sync-log" class="result-container active" style="min-height: 200px; max-height: 400px; color: #a5f3fc; border: 1px dashed rgba(56, 189, 248, 0.3);">
                         Waiting for execution command...
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Natural Query View -->
+        <section id="natural-query" class="view-section">
+            <header>
+                <h1>Natural Query</h1>
+                <p style="color: var(--text-secondary);">Ask questions about your data in plain English.</p>
+            </header>
+            
+            <div class="card" style="margin-bottom: 2rem;">
+                <div class="card-header">
+                    <div class="icon">Q</div>
+                    <div class="card-title">Ask a Question</div>
+                </div>
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">The AI will translate your question to SQL and execute it.</p>
+                <textarea id="nq-input" placeholder="e.g. give me all client with atlest one shopper subscribed..." style="height: 100px;"></textarea>
+                <div style="display: flex; gap: 1rem;">
+                    <button id="nq-btn" onclick="executeNaturalQuery()" style="flex: 1;">Execute Neural Query</button>
+                    <button id="nq-stop-btn" onclick="stopNaturalQuery()" style="display: none; background: #ef4444; width: auto;">Stop</button>
+                </div>
+            </div>
+
+            <div id="nq-results-container" style="display: none; flex-direction: column; gap: 2rem;">
+                <!-- Thought Log -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="icon">💬</div>
+                        <div class="card-title">AI Thought Log</div>
+                    </div>
+                    <div id="nq-log" class="result-container active" style="min-height: 100px; color: #a5f3fc; border: 1px dashed rgba(56, 189, 248, 0.3);"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="icon">S</div>
+                        <div class="card-title">Generated SQL</div>
+                    </div>
+                    <div id="nq-sql" class="result-container active" style="background: rgba(15, 23, 42, 0.8); color: var(--accent-primary); border: 1px solid var(--accent-primary);"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="icon">R</div>
+                        <div class="card-title">Query Results</div>
+                    </div>
+                    <div class="result-container active" style="max-height: 500px; overflow-x: auto;">
+                        <table id="nq-table">
+                            <thead><tr id="nq-head"></tr></thead>
+                            <tbody id="nq-body"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -836,6 +892,141 @@
         }
 
 
+
+        let nqAbortController = null;
+
+        function stopNaturalQuery() {
+            if (nqAbortController) {
+                nqAbortController.abort();
+                nqAbortController = null;
+                const btn = document.getElementById('nq-btn');
+                const stopBtn = document.getElementById('nq-stop-btn');
+                btn.disabled = false;
+                btn.innerText = 'Execute Neural Query';
+                stopBtn.style.display = 'none';
+                logNq('🛑 Execution stopped by user.', true);
+            }
+        }
+
+        function logNq(msg, isError = false) {
+            const logBox = document.getElementById('nq-log');
+            const time = new Date().toLocaleTimeString();
+            const color = isError ? '#f87171' : '#a5f3fc';
+            logBox.innerHTML += `\n<span style="color: ${color}">[${time}] ${msg}</span>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        async function executeNaturalQuery() {
+            const btn = document.getElementById('nq-btn');
+            const stopBtn = document.getElementById('nq-stop-btn');
+            const input = document.getElementById('nq-input').value;
+            const resultsContainer = document.getElementById('nq-results-container');
+            const logBox = document.getElementById('nq-log');
+            const sqlBox = document.getElementById('nq-sql');
+            const head = document.getElementById('nq-head');
+            const body = document.getElementById('nq-body');
+
+            if (!input) return;
+
+            btn.disabled = true;
+            btn.innerText = 'Thinking...';
+            stopBtn.style.display = 'block';
+            
+            resultsContainer.style.display = 'flex';
+            logBox.innerHTML = '';
+            sqlBox.innerText = 'Initializing...';
+            head.innerHTML = '';
+            body.innerHTML = '';
+
+            nqAbortController = new AbortController();
+
+            try {
+                console.log("Execute Stream =--");
+                const response = await fetch('/api/query/execute-stream', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: input }),
+                    signal: nqAbortController.signal
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (!line.trim()) continue;
+                        try {
+                            const data = JSON.parse(line);
+                            
+                            switch(data.type) {
+                                case 'status':
+                                    logNq(data.message);
+                                    break;
+                                case 'attempt':
+                                    logNq(`🚀 Attempt ${data.count}: Generating SQL...`);
+                                    sqlBox.innerText = data.sql;
+                                    break;
+                                case 'correction':
+                                    logNq(`⚠️ Error in last attempt: ${data.error}`, true);
+                                    logNq(data.message);
+                                    break;
+                                case 'success':
+                                    logNq('✅ Query executed successfully!');
+                                    sqlBox.innerText = data.sql;
+                                    
+                                    if (data.results && data.results.length > 0) {
+                                        const cols = Object.keys(data.results[0]);
+                                        cols.forEach(col => {
+                                            const th = document.createElement('th');
+                                            th.textContent = col;
+                                            head.appendChild(th);
+                                        });
+
+                                        data.results.forEach(row => {
+                                            const tr = document.createElement('tr');
+                                            cols.forEach(col => {
+                                                const td = document.createElement('td');
+                                                td.textContent = row[col];
+                                                tr.appendChild(td);
+                                            });
+                                            body.appendChild(tr);
+                                        });
+                                    } else {
+                                        head.innerHTML = '<th>No results returned</th>';
+                                    }
+                                    break;
+                                case 'failure':
+                                    logNq(`❌ CRITICAL FAILURE: ${data.message}`, true);
+                                    break;
+                                case 'error':
+                                    logNq(`❌ ERROR: ${data.message}`, true);
+                                    break;
+                            }
+                        } catch (e) {
+                            // Partial JSON or garbage
+                        }
+                    }
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    // Handled in stopNaturalQuery
+                } else {
+                    logNq('Error: ' + error.message, true);
+                    alert('Error: ' + error.message);
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Execute Neural Query';
+                stopBtn.style.display = 'none';
+                nqAbortController = null;
+            }
+        }
 
         // --- System Health & Load ---
         window.addEventListener('load', async () => {

@@ -47,4 +47,27 @@ export class AiRepository {
     const res = await aiPool.query(`SELECT * FROM "${tableName}" LIMIT 10`);
     return res.rows;
   }
+
+  /**
+   * Performs vector similarity search on analytics_ai_embeddings
+   */
+  static async findRelevantContext(embedding: number[], limit: number = 5): Promise<any[]> {
+    const vectorStr = `[${embedding.join(',')}]`;
+    const res = await aiPool.query(
+      `SELECT content, metadata, type 
+       FROM analytics_ai_embeddings 
+       ORDER BY embedding <=> $1 
+       LIMIT $2`,
+      [vectorStr, limit]
+    );
+    return res.rows;
+  }
+
+  /**
+   * Executes a raw SQL query on the AI database
+   */
+  static async executeQuery(sql: string): Promise<any[]> {
+    const res = await aiPool.query(sql);
+    return res.rows;
+  }
 }

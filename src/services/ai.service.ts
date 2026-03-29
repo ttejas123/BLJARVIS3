@@ -31,4 +31,17 @@ export class AiService {
 
     return response.data as IncomingMessage;
   }
+
+  /**
+   * Generates a non-streaming completion for the given prompt.
+   */
+  static async generateCompletion(prompt: string): Promise<string> {
+    const response = await axios.post(`${this.baseUrl}/api/generate`, {
+      model: env.OLLAMA.spellModel,
+      prompt,
+      stream: false,
+    });
+
+    return response.data.response;
+  }
 }

@@ -213,3 +213,159 @@ CREATE TABLE dim_account (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
+-- AI Database: Embeddings
+drop table analytics_ai_embeddings;
+CREATE TABLE analytics_ai_embeddings (
+    id SERIAL PRIMARY KEY,
+
+    content TEXT NOT NULL,
+    embedding VECTOR(1536),
+
+    type TEXT,          -- 'schema', 'dynamic_data', 'learning', 'query_pattern'
+    source TEXT,        -- 'raw_extraction', 'human_input', 'system'
+
+    version TEXT DEFAULT 'v1',
+
+    metadata JSONB,     -- flexible context (table_name, tags, etc.)
+
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+
+CREATE INDEX idx_embeddings_vector
+ON analytics_ai_embeddings
+USING ivfflat (embedding vector_cosine_ops);
+
+drop table analytics_ai_memory;
+CREATE TABLE analytics_ai_memory (
+    id SERIAL PRIMARY KEY,
+
+    user_query TEXT,
+    generated_sql TEXT,
+    result_summary TEXT,
+
+    embedding VECTOR(1536),
+
+    metadata JSONB,
+
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+
+
+
+INSERT INTO analytics_ai_embeddings (content, type, source, metadata)
+VALUES (
+$$
+Table: account_revenue_daily_v1
+
+Stores daily revenue per shopper group for each account.
+
+Important fields:
+- shopper_group_name: type of shopper or 'total'
+- revenue: actual revenue
+- potential_revenue: missed opportunity
+- shopper_phase: lifecycle stage like SUBSCRIBED, POC, CANCELLED
+- shopper_status: Active or InActive
+
+Usage:
+- Use this table for revenue queries
+- Use shopper_group_name = 'total' for total revenue
+- Use shopper_phase to filter subscription status
+- Use shopper_status for active/inactive services
+$$,
+'schema',
+'system',
+'{"table": "account_revenue_daily_v1"}'
+);
+
+INSERT INTO analytics_ai_embeddings (content, type, source, metadata)
+VALUES (
+$$
+Table: dim_account
+
+Maps account_id to domain name.
+
+Use this table when user asks about client or domain.
+Join with account_revenue_daily_v1 using account_id.
+$$,
+'schema',
+'system',
+'{"table": "dim_account"}'
+);
+
+
+
+
+INSERT INTO analytics_ai_embeddings (content, type, source, metadata)
+VALUES (
+$$
+Shopper phases observed:
+- SUBSCRIBED
+- SUBSCRIBED_CANCELLED
+- POC_CANCELLED
+
+These represent lifecycle stages of shopper services.
+
+Shopper status values:
+- Active
+- InActive
+
+Active means service is running.
+InActive means service is disabled or stopped.
+
+Shopper groups include:
+- Wrong Coupon Shoppers
+- Hesitant Shoppers
+- Price Comparison / Ads
+- Coupon & Cashback
+- Wishlist Shoppers
+- Frustrated Shoppers
+$$,
+'dynamic_data',
+'raw_extraction',
+'{"source": "account_revenue_raw"}'
+);
+
+
+
+INSERT INTO analytics_ai_embeddings (content, type, source, metadata)
+VALUES (
+$$
+SUBSCRIBED represents paying clients.
+
+SUBSCRIBED_CANCELLED represents users who were subscribed but cancelled.
+
+POC_CANCELLED represents trial users who did not continue.
+
+Active means service is currently running.
+
+InActive means service is disabled or stopped.
+$$,
+'learning',
+'human_input',
+'{}'
+);
+
+
+
+INSERT INTO analytics_ai_embeddings (content, type, source, metadata)
+VALUES (
+$$
+User Query:
+Which clients have all shoppers subscribed?
+
+Logic:
+- Use latest date if not provided
+- Group by account
+- Check all shopper groups
+
+SQL Pattern:
+HAVING COUNT(*) = COUNT(
+  CASE WHEN shopper_phase LIKE 'SUBSCRIBED%' THEN 1 END
+)
+$$,
+'query_pattern',
+'system',
+'{}'
+);
