@@ -10,11 +10,41 @@ export class AiRepository {
   }
 
   /**
-   * Example: Save an AI log (Can be expanded as needed)
+   * Log an AI request to the console (can be expanded to DB)
    */
   static async logRequest(type: string, input: string, output: string): Promise<void> {
-    // This is where you would place raw queries for saving logs if a table exists
-    // Example: await aiPool.query('INSERT INTO logs (type, input, output) VALUES ($1, $2, $3)', [type, input, output]);
     console.log(`[Repo] Logged ${type} to AI Database`);
+  }
+
+  /**
+   * Fetch all tables in the public schema for AI DB
+   */
+  static async getTables(): Promise<string[]> {
+    const res = await aiPool.query(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name"
+    );
+    return res.rows.map(row => row.table_name);
+  }
+
+  /**
+   * Fetch basic schema (columns and types) for a table in AI DB
+   */
+  static async getTableSchema(tableName: string): Promise<any[]> {
+    const res = await aiPool.query(
+      "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position",
+      [tableName]
+    );
+    return res.rows;
+  }
+
+  /**
+   * Fetch a snapshot of data (10 rows) for a table in AI DB
+   */
+  static async getTableSnapshot(tableName: string): Promise<any[]> {
+    if (!/^[a-zA-Z0-9_]+$/.test(tableName)) {
+      throw new Error('Invalid table name format');
+    }
+    const res = await aiPool.query(`SELECT * FROM "${tableName}" LIMIT 10`);
+    return res.rows;
   }
 }

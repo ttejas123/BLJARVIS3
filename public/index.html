@@ -232,14 +232,66 @@
 
         <!-- General API -->
         <div class="card">
-            <div class="card-header">
-                <div class="icon">G</div>
-                <div class="card-title">General Logic API</div>
+                <div class="card-header">
+                    <div class="icon">G</div>
+                    <div class="card-title">General Logic API</div>
+                </div>
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">Interact with the core reasoning engine for general purpose tasks.</p>
+                <textarea id="general-input" placeholder="Ask anything..."></textarea>
+                <button id="general-btn" onclick="generateGeneral()">Execute Logic</button>
+                <div id="general-result" class="result-container"></div>
             </div>
-            <p style="color: var(--text-secondary); font-size: 0.9rem;">Interact with the core reasoning engine for general purpose tasks.</p>
-            <textarea id="general-input" placeholder="Ask anything..."></textarea>
-            <button id="general-btn" onclick="generateGeneral()">Execute Logic</button>
-            <div id="general-result" class="result-container"></div>
+        </div>
+    </div>
+    <div class="container" style="margin-top: 10px;">
+                <!-- Database Explorer -->
+        <div class="card" style="grid-column: 1 / -1;" style="margin-top: 10px;">
+            <div class="card-header">
+                <div class="icon">D</div>
+                <div class="card-title">Database Explorer</div>
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                <!-- DB Selector -->
+                <select id="db-select" onchange="fetchTables()" style="flex: 0.3; padding: 0.75rem; border-radius: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); color: white;">
+                    <option value="main">Main DB</option>
+                    <option value="ai">AI DB</option>
+                </select>
+                <!-- Table Selector -->
+                <select id="table-select" style="flex: 0.7; padding: 0.75rem; border-radius: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); color: white;">
+                    <option value="">Select a table...</option>
+                </select>
+                <button id="explore-btn" onclick="exploreTable()" style="width: auto; padding: 0.75rem 1.5rem;">Explore</button>
+            </div>
+            
+            <div id="explorer-content" style="display: none; flex-direction: column; gap: 2rem;">
+                <!-- Schema Table -->
+                <div>
+                    <h3 style="margin-bottom: 1rem; color: var(--accent-primary); font-size: 1rem; text-transform: uppercase; letter-spacing: 1px;">Table Schema</h3>
+                    <div class="result-container active" style="max-height: none;">
+                        <table id="schema-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+                                    <th style="padding: 0.75rem;">Column</th>
+                                    <th style="padding: 0.75rem;">Type</th>
+                                    <th style="padding: 0.75rem;">Nullable</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Snapshot Table -->
+                <div>
+                    <h3 style="margin-bottom: 1rem; color: var(--accent-secondary); font-size: 1rem; text-transform: uppercase; letter-spacing: 1px;">Data Snapshot (First 10 Rows)</h3>
+                    <div class="result-container active" style="max-height: 400px; overflow-x: auto;">
+                        <table id="snapshot-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.8rem;">
+                            <thead><tr id="snapshot-head"></tr></thead>
+                            <tbody id="snapshot-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -331,8 +383,106 @@
             }
         }
 
+        async function fetchTables() {
+            const dbType = document.getElementById('db-select').value;
+            const select = document.getElementById('table-select');
+            select.innerHTML = '<option value="">Select a table...</option>';
+
+            try {
+                const res = await fetch(`/api/db/${dbType}/tables`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    data.data.forEach(table => {
+                        const opt = document.createElement('option');
+                        opt.value = table;
+                        opt.textContent = table;
+                        select.appendChild(opt);
+                    });
+                }
+            } catch (e) {
+                console.error('Failed to fetch tables:', e);
+            }
+        }
+
+        async function exploreTable() {
+            const dbType = document.getElementById('db-select').value;
+            const tableName = document.getElementById('table-select').value;
+            if (!tableName) return;
+
+            const btn = document.getElementById('explore-btn');
+            const content = document.getElementById('explorer-content');
+            
+            btn.disabled = true;
+            btn.innerText = 'Loading...';
+            content.style.display = 'none';
+
+            try {
+                // Fetch Schema
+                const schemaRes = await fetch(`/api/db/${dbType}/schema/${tableName}`);
+                const schemaData = await schemaRes.json();
+                const schemaBody = document.querySelector('#schema-table tbody');
+                schemaBody.innerHTML = '';
+                schemaData.data.forEach(col => {
+                    const tr = document.createElement('tr');
+                    tr.style.borderBottom = '1px solid rgba(255, 255, 255, 0.05)';
+                    tr.innerHTML = `
+                        <td style="padding: 0.75rem; color: var(--text-primary);">${col.column_name}</td>
+                        <td style="padding: 0.75rem; color: var(--accent-primary); font-family: monospace;">${col.data_type}</td>
+                        <td style="padding: 0.75rem; color: var(--text-secondary);">${col.is_nullable}</td>
+                    `;
+                    schemaBody.appendChild(tr);
+                });
+
+                // Fetch Snapshot
+                const snapRes = await fetch(`/api/db/${dbType}/snapshot/${tableName}`);
+                const snapData = await snapRes.json();
+                const head = document.getElementById('snapshot-head');
+                const body = document.getElementById('snapshot-body');
+                head.innerHTML = '';
+                body.innerHTML = '';
+
+                if (snapData.data && snapData.data.length > 0) {
+                    const cols = Object.keys(snapData.data[0]);
+                    cols.forEach(col => {
+                        const th = document.createElement('th');
+                        th.style.padding = '0.75rem';
+                        th.style.color = 'var(--accent-secondary)';
+                        th.textContent = col;
+                        head.appendChild(th);
+                    });
+
+                    snapData.data.forEach(row => {
+                        const tr = document.createElement('tr');
+                        tr.style.borderBottom = '1px solid rgba(255, 255, 255, 0.05)';
+                        cols.forEach(col => {
+                            const td = document.createElement('td');
+                            td.style.padding = '0.75rem';
+                            td.style.maxWidth = '200px';
+                            td.style.overflow = 'hidden';
+                            td.style.textOverflow = 'ellipsis';
+                            td.style.whiteSpace = 'nowrap';
+                            td.style.color = 'var(--text-secondary)';
+                            td.textContent = row[col];
+                            tr.appendChild(td);
+                        });
+                        body.appendChild(tr);
+                    });
+                } else {
+                    head.innerHTML = '<th style="padding: 1rem;">No data found</th>';
+                }
+
+                content.style.display = 'flex';
+            } catch (error) {
+                alert('Error exploring table: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Explore';
+            }
+        }
+
         // Check health on load
         window.addEventListener('load', async () => {
+            fetchTables();
             try {
                 const res = await fetch('/api/system/health');
                 const status = await res.json();
