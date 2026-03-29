@@ -8,6 +8,7 @@
     <style>
         :root {
             --bg-color: #0f172a;
+            --sidebar-bg: rgba(15, 23, 42, 0.95);
             --card-bg: rgba(30, 41, 59, 0.7);
             --accent-primary: #38bdf8;
             --accent-secondary: #818cf8;
@@ -15,6 +16,9 @@
             --text-secondary: #94a3b8;
             --success: #34d399;
             --error: #f87171;
+            --sidebar-width: 280px;
+            --sidebar-collapsed-width: 80px;
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         * {
@@ -27,65 +31,173 @@
         body {
             background-color: var(--bg-color);
             background-image: 
-                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.15) 0, transparent 50%), 
-                radial-gradient(at 100% 0%, rgba(129, 140, 248, 0.15) 0, transparent 50%);
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, rgba(129, 140, 248, 0.1) 0, transparent 50%);
             color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--sidebar-bg);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+        }
+
+        .sidebar-header {
+            padding: 2.5rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .logo-box {
+            min-width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: white;
+            font-size: 1.2rem;
+            box-shadow: 0 8px 16px rgba(56, 189, 248, 0.2);
+        }
+
+        .nav-text {
+            font-weight: 700;
+            letter-spacing: 1px;
+            transition: var(--transition);
+            white-space: nowrap;
+            background: linear-gradient(to right, white, var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sidebar.collapsed .nav-text {
+            opacity: 0;
+            transform: translateX(-10px);
+            pointer-events: none;
+        }
+
+        .nav-links {
+            flex: 1;
+            padding: 0 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-radius: 16px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--accent-primary);
+        }
+
+        .nav-item.active {
+            color: var(--accent-primary);
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        .nav-item .nav-icon {
+            min-width: 24px;
+            text-align: center;
+            font-size: 1.2rem;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 3rem;
+            transition: var(--transition);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            padding: 2rem;
+        }
+
+        .sidebar.collapsed + .main-content {
+            margin-left: var(--sidebar-collapsed-width);
+        }
+
+        .view-section {
+            display: none;
+            animation: slideUp 0.6s ease-out;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .view-section.active {
+            display: block;
         }
 
         header {
-            text-align: center;
-            margin-bottom: 4rem;
-            animation: fadeInDown 0.8s ease-out;
+            margin-bottom: 3rem;
         }
 
         h1 {
-            font-size: 3.5rem;
+            font-size: 2.5rem;
             font-weight: 800;
-            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
             margin-bottom: 0.5rem;
+            background: linear-gradient(to right, white, var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
-        .subtitle {
-            font-size: 1.1rem;
-            color: var(--text-secondary);
-            font-weight: 300;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 1200px;
+        .card-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
             gap: 2rem;
-            animation: fadeInUp 1s ease-out;
         }
 
         .card {
             background: var(--card-bg);
             backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
             border-radius: 24px;
-            padding: 2rem;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            padding: 2.5rem;
+            transition: var(--transition);
             display: flex;
             flex-direction: column;
             gap: 1.5rem;
+            position: relative;
+            overflow: hidden;
         }
 
         .card:hover {
+            border-color: rgba(56, 189, 248, 0.2);
+            background: rgba(30, 41, 59, 0.85);
             transform: translateY(-5px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-            border-color: rgba(56, 189, 248, 0.3);
         }
 
         .card-header {
@@ -94,11 +206,16 @@
             gap: 1rem;
         }
 
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
         .icon {
-            width: 48px;
-            height: 48px;
+            width: 54px;
+            height: 54px;
             background: rgba(56, 189, 248, 0.1);
-            border-radius: 12px;
+            border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -106,200 +223,313 @@
             font-size: 1.5rem;
         }
 
-        .card-title {
-            font-size: 1.5rem;
-            font-weight: 600;
-        }
-
-        textarea {
+        input, select, textarea {
             width: 100%;
-            min-height: 120px;
-            background: rgba(15, 23, 42, 0.5);
+            background: rgba(15, 23, 42, 0.6);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 16px;
             padding: 1rem;
             color: var(--text-primary);
             font-size: 1rem;
-            resize: vertical;
-            transition: border-color 0.3s ease;
+            transition: var(--transition);
         }
 
-        textarea:focus {
+        input:focus, select:focus, textarea:focus {
             outline: none;
             border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.1);
         }
 
         button {
-            width: 100%;
-            padding: 1rem;
-            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
             border: none;
             border-radius: 16px;
             color: white;
-            font-size: 1rem;
             font-weight: 600;
             cursor: pointer;
-            transition: opacity 0.3s ease, transform 0.1s active;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 8px 24px rgba(56, 189, 248, 0.2);
         }
 
         button:hover {
-            opacity: 0.9;
-        }
-
-        button:active {
-            transform: scale(0.98);
+            transform: scale(1.02);
+            box-shadow: 0 12px 32px rgba(56, 189, 248, 0.3);
         }
 
         button:disabled {
             opacity: 0.5;
             cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
         }
 
         .result-container {
-            min-height: 100px;
-            max-height: 300px;
-            overflow-y: auto;
-            background: rgba(0, 0, 0, 0.2);
+            background: rgba(0, 0, 0, 0.3);
             border-radius: 16px;
-            padding: 1rem;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 0.9rem;
+            padding: 1.25rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: none;
             white-space: pre-wrap;
             word-break: break-all;
-            display: none;
         }
 
-        .result-container.active {
-            display: block;
-        }
+        .result-container.active { display: block; }
 
         .status-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.25rem 0.75rem;
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 0.75rem 1.25rem;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 99px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            background: rgba(52, 211, 153, 0.1);
+            font-size: 0.8rem;
+            font-weight: 500;
             color: var(--success);
-            margin-top: 2rem;
+            z-index: 1000;
         }
 
-        @keyframes fadeInDown {
-            from { opacity: 0; transform: translateY(-20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes fadeInUp {
+        @keyframes slideUp {
             from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
+        .collapse-btn {
+            padding: 1rem;
+            margin: 1rem;
             background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+            border-radius: 12px;
+            box-shadow: none;
+            width: auto;
+            justify-content: center;
         }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
         }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.2);
+
+        /* Table specific */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
         }
+        th { padding: 0.75rem; color: var(--accent-primary); border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+        td { padding: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-secondary); font-size: 0.9rem; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
     </style>
 </head>
 <body>
-    <header>
-        <h1>JARVIS AI EXPLORER</h1>
-        <div class="subtitle">Multi-Source Intelligence Node</div>
-    </header>
-
-    <div class="container">
-        <!-- Embedding API -->
-        <div class="card">
-            <div class="card-header">
-                <div class="icon">V</div>
-                <div class="card-title">Vector Embedding API</div>
-            </div>
-            <p style="color: var(--text-secondary); font-size: 0.9rem;">Generate high-dimensional semantic vectors using the Ollama Embed model.</p>
-            <textarea id="embed-input" placeholder="Enter text to generate embedding..."></textarea>
-            <button id="embed-btn" onclick="generateEmbedding()">Generate Vector</button>
-            <div id="embed-result" class="result-container"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo-box">J</div>
+            <div class="nav-text">JARVIS</div>
         </div>
 
-        <!-- General API -->
-        <div class="card">
-                <div class="card-header">
-                    <div class="icon">G</div>
-                    <div class="card-title">General Logic API</div>
-                </div>
-                <p style="color: var(--text-secondary); font-size: 0.9rem;">Interact with the core reasoning engine for general purpose tasks.</p>
-                <textarea id="general-input" placeholder="Ask anything..."></textarea>
-                <button id="general-btn" onclick="generateGeneral()">Execute Logic</button>
-                <div id="general-result" class="result-container"></div>
+        <nav class="nav-links">
+            <div class="nav-item active" onclick="switchView('ai-intelligence', this)">
+                <span class="nav-icon">🧠</span>
+                <span class="nav-text">AI Intelligence</span>
             </div>
-        </div>
-    </div>
-    <div class="container" style="margin-top: 10px;">
-                <!-- Database Explorer -->
-        <div class="card" style="grid-column: 1 / -1;" style="margin-top: 10px;">
-            <div class="card-header">
-                <div class="icon">D</div>
-                <div class="card-title">Database Explorer</div>
+            <div class="nav-item" onclick="switchView('data-exploration', this)">
+                <span class="nav-icon">📁</span>
+                <span class="nav-text">Data Exploration</span>
             </div>
-            <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem;">
-                <!-- DB Selector -->
-                <select id="db-select" onchange="fetchTables()" style="flex: 0.3; padding: 0.75rem; border-radius: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); color: white;">
-                    <option value="main">Main DB</option>
-                    <option value="ai">AI DB</option>
-                </select>
-                <!-- Table Selector -->
-                <select id="table-select" style="flex: 0.7; padding: 0.75rem; border-radius: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); color: white;">
-                    <option value="">Select a table...</option>
-                </select>
-                <button id="explore-btn" onclick="exploreTable()" style="width: auto; padding: 0.75rem 1.5rem;">Explore</button>
+            <div class="nav-item" onclick="switchView('revenue-sync', this)">
+                <span class="nav-icon">📈</span>
+                <span class="nav-text">Revenue Sync</span>
             </div>
+        </nav>
+
+        <button class="collapse-btn" onclick="toggleSidebar()">
+            <span id="collapse-icon">◀</span>
+        </button>
+    </aside>
+
+    <main class="main-content">
+        <!-- AI Intelligence View -->
+        <section id="ai-intelligence" class="view-section active">
+            <header>
+                <h1>AI Intelligence</h1>
+                <p style="color: var(--text-secondary);">High-dimensional vector reasoning & general logic nodes.</p>
+            </header>
             
-            <div id="explorer-content" style="display: none; flex-direction: column; gap: 2rem;">
-                <!-- Schema Table -->
-                <div>
-                    <h3 style="margin-bottom: 1rem; color: var(--accent-primary); font-size: 1rem; text-transform: uppercase; letter-spacing: 1px;">Table Schema</h3>
-                    <div class="result-container active" style="max-height: none;">
-                        <table id="schema-table" style="width: 100%; border-collapse: collapse; text-align: left;">
-                            <thead>
-                                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
-                                    <th style="padding: 0.75rem;">Column</th>
-                                    <th style="padding: 0.75rem;">Type</th>
-                                    <th style="padding: 0.75rem;">Nullable</th>
-                                </tr>
-                            </thead>
-                            <tbody></tbody>
-                        </table>
+            <div class="card-grid">
+                <!-- Embedding API -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="icon">V</div>
+                        <div class="card-title">Vector Embedding</div>
                     </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Generate semantics using the Ollama Embed model.</p>
+                    <textarea id="embed-input" placeholder="Enter text to generate embedding..."></textarea>
+                    <button id="embed-btn" onclick="generateEmbedding()">Generate Vector</button>
+                    <div id="embed-result" class="result-container"></div>
                 </div>
 
-                <!-- Snapshot Table -->
-                <div>
-                    <h3 style="margin-bottom: 1rem; color: var(--accent-secondary); font-size: 1rem; text-transform: uppercase; letter-spacing: 1px;">Data Snapshot (First 10 Rows)</h3>
-                    <div class="result-container active" style="max-height: 400px; overflow-x: auto;">
-                        <table id="snapshot-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.8rem;">
-                            <thead><tr id="snapshot-head"></tr></thead>
-                            <tbody id="snapshot-body"></tbody>
-                        </table>
+                <!-- General API -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="icon">G</div>
+                        <div class="card-title">General Logic</div>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Interact with the core reasoning engine.</p>
+                    <textarea id="general-input" placeholder="Ask anything..."></textarea>
+                    <button id="general-btn" onclick="generateGeneral()">Execute Logic</button>
+                    <div id="general-result" class="result-container"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Exploration View -->
+        <section id="data-exploration" class="view-section">
+            <header>
+                <h1>Data Exploration</h1>
+                <p style="color: var(--text-secondary);">Multi-source database inspection & schema analysis.</p>
+            </header>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="icon">D</div>
+                    <div class="card-title">Database Explorer</div>
+                </div>
+                <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                    <select id="db-select" onchange="fetchTables()" style="flex: 0.3;">
+                        <option value="main">Main DB</option>
+                        <option value="ai">AI DB</option>
+                    </select>
+                    <select id="table-select" style="flex: 0.7;">
+                        <option value="">Select a table...</option>
+                    </select>
+                    <button id="explore-btn" onclick="exploreTable()" style="width: auto;">Explore</button>
+                </div>
+                
+                <div id="explorer-content" style="display: none; flex-direction: column; gap: 2rem;">
+                    <div>
+                        <h3 style="margin-bottom: 1rem; color: var(--accent-primary); font-size: 1rem; text-transform: uppercase;">Table Schema</h3>
+                        <div class="result-container active" style="max-height: none;">
+                            <table id="schema-table">
+                                <thead>
+                                    <tr>
+                                        <th>Column</th>
+                                        <th>Type</th>
+                                        <th>Nullable</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 style="margin-bottom: 1rem; color: var(--accent-secondary); font-size: 1rem; text-transform: uppercase;">Data Snapshot</h3>
+                        <div class="result-container active" style="max-height: 400px; overflow-x: auto;">
+                            <table id="snapshot-table">
+                                <thead><tr id="snapshot-head"></tr></thead>
+                                <tbody id="snapshot-body"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
+        </section>
+
+        <!-- Revenue Sync View -->
+        <section id="revenue-sync" class="view-section">
+            <header>
+                <h1>Revenue Sync Control</h1>
+                <p style="color: var(--text-secondary);">Orchestrate data synchronization across intelligence nodes.</p>
+            </header>
+
+            <div class="card-grid">
+                <!-- Single Day Sync -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="icon">📅</div>
+                        <div class="card-title">Single Day Sync</div>
+                    </div>
+                    <div class="form-row">
+                        <input type="number" id="sync-account-id" placeholder="Account ID">
+                        <input type="date" id="sync-target-date">
+                    </div>
+                    <button id="sync-day-btn" onclick="syncSingleDay()">Trigger Sync</button>
+                </div>
+
+                <!-- Range Sync -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="icon">📆</div>
+                        <div class="card-title">Date Range Sync</div>
+                    </div>
+                    <input type="number" id="range-account-id" placeholder="Account ID">
+                    <div class="form-row" style="margin-top: 1rem;">
+                        <input type="date" id="range-start-date">
+                        <input type="date" id="range-end-date">
+                    </div>
+                    <button id="sync-range-btn" onclick="syncDateRange()" style="margin-top: 1.5rem;">Execute Batch Job</button>
+                </div>
+
+                <!-- Sync Logs -->
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="card-header">
+                        <div class="icon">📜</div>
+                        <div class="card-title">Execution Logs</div>
+                    </div>
+                    <div id="sync-log" class="result-container active" style="min-height: 200px; max-height: 400px; color: #a5f3fc; border: 1px dashed rgba(56, 189, 248, 0.3);">
+                        Waiting for execution command...
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <div id="connection-status" class="status-badge">
         Server Online • Dual DB Instances Running
     </div>
 
     <script>
+        // --- Navigation Logic ---
+        function switchView(viewId, element) {
+            // Hide all sections
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            // Deactivate all nav items
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            
+            // Show target section
+            document.getElementById(viewId).classList.add('active');
+            // Activate target nav item
+            if (element) element.classList.add('active');
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const icon = document.getElementById('collapse-icon');
+            sidebar.classList.toggle('collapsed');
+            icon.innerText = sidebar.classList.contains('collapsed') ? '▶' : '◀';
+        }
+
+        // --- AI Intelligence Actions ---
         async function generateEmbedding() {
             const btn = document.getElementById('embed-btn');
             const resultBox = document.getElementById('embed-result');
@@ -358,8 +588,6 @@
                     if (done) break;
 
                     const chunk = decoder.decode(value, { stream: true });
-                    
-                    // Ollama sends multiple JSON objects or partial ones
                     const lines = chunk.split('\n');
                     for (const line of lines) {
                         if (!line.trim()) continue;
@@ -367,12 +595,9 @@
                             const parsed = JSON.parse(line);
                             if (parsed.response) {
                                 resultBox.innerText += parsed.response;
-                                // Auto-scroll to bottom
                                 resultBox.scrollTop = resultBox.scrollHeight;
                             }
-                        } catch (e) {
-                            // Partial JSON chunk, ignore or handle
-                        }
+                        } catch (e) {}
                     }
                 }
             } catch (error) {
@@ -383,6 +608,7 @@
             }
         }
 
+        // --- Data Exploration Actions ---
         async function fetchTables() {
             const dbType = document.getElementById('db-select').value;
             const select = document.getElementById('table-select');
@@ -417,23 +643,20 @@
             content.style.display = 'none';
 
             try {
-                // Fetch Schema
                 const schemaRes = await fetch(`/api/db/${dbType}/schema/${tableName}`);
                 const schemaData = await schemaRes.json();
                 const schemaBody = document.querySelector('#schema-table tbody');
                 schemaBody.innerHTML = '';
                 schemaData.data.forEach(col => {
                     const tr = document.createElement('tr');
-                    tr.style.borderBottom = '1px solid rgba(255, 255, 255, 0.05)';
                     tr.innerHTML = `
-                        <td style="padding: 0.75rem; color: var(--text-primary);">${col.column_name}</td>
-                        <td style="padding: 0.75rem; color: var(--accent-primary); font-family: monospace;">${col.data_type}</td>
-                        <td style="padding: 0.75rem; color: var(--text-secondary);">${col.is_nullable}</td>
+                        <td>${col.column_name}</td>
+                        <td style="color: var(--accent-primary); font-family: monospace;">${col.data_type}</td>
+                        <td>${col.is_nullable}</td>
                     `;
                     schemaBody.appendChild(tr);
                 });
 
-                // Fetch Snapshot
                 const snapRes = await fetch(`/api/db/${dbType}/snapshot/${tableName}`);
                 const snapData = await snapRes.json();
                 const head = document.getElementById('snapshot-head');
@@ -445,32 +668,26 @@
                     const cols = Object.keys(snapData.data[0]);
                     cols.forEach(col => {
                         const th = document.createElement('th');
-                        th.style.padding = '0.75rem';
-                        th.style.color = 'var(--accent-secondary)';
                         th.textContent = col;
                         head.appendChild(th);
                     });
 
                     snapData.data.forEach(row => {
                         const tr = document.createElement('tr');
-                        tr.style.borderBottom = '1px solid rgba(255, 255, 255, 0.05)';
                         cols.forEach(col => {
                             const td = document.createElement('td');
-                            td.style.padding = '0.75rem';
                             td.style.maxWidth = '200px';
                             td.style.overflow = 'hidden';
                             td.style.textOverflow = 'ellipsis';
                             td.style.whiteSpace = 'nowrap';
-                            td.style.color = 'var(--text-secondary)';
                             td.textContent = row[col];
                             tr.appendChild(td);
                         });
                         body.appendChild(tr);
                     });
                 } else {
-                    head.innerHTML = '<th style="padding: 1rem;">No data found</th>';
+                    head.innerHTML = '<th>No data found</th>';
                 }
-
                 content.style.display = 'flex';
             } catch (error) {
                 alert('Error exploring table: ' + error.message);
@@ -480,9 +697,98 @@
             }
         }
 
-        // Check health on load
+        // --- Revenue Sync Actions ---
+        function logSync(msg, isError = false) {
+            const logBox = document.getElementById('sync-log');
+            const time = new Date().toLocaleTimeString();
+            const color = isError ? '#f87171' : '#a5f3fc';
+            logBox.innerHTML += `\n<span style="color: ${color}">[${time}] ${msg}</span>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        async function syncSingleDay() {
+            const btn = document.getElementById('sync-day-btn');
+            const accountId = document.getElementById('sync-account-id').value;
+            const date = document.getElementById('sync-target-date').value;
+
+            if (!accountId || !date) {
+                alert('Please provide Account ID and Date');
+                return;
+            }
+
+            btn.disabled = true;
+            logSync(`Starting manual sync for Account ${accountId} on ${date}...`);
+
+            try {
+                const response = await fetch('/api/revenue/sync-day', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ account_id: accountId, date })
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    logSync(`✅ SUCCESS: Sync triggered. Process ID: ${data.data.process_id}`);
+                } else {
+                    logSync(`❌ ERROR: ${data.message}`, true);
+                }
+            } catch (error) {
+                logSync(`❌ FETCH ERROR: ${error.message}`, true);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function syncDateRange() {
+            const btn = document.getElementById('sync-range-btn');
+            const accountId = document.getElementById('range-account-id').value;
+            const start = document.getElementById('range-start-date').value;
+            const end = document.getElementById('range-end-date').value;
+
+            if (!accountId || !start || !end) {
+                alert('Please provide Account ID, Start Date, and End Date');
+                return;
+            }
+
+            btn.disabled = true;
+            logSync(`Initializing batch range sync for Account ${accountId} (${start} to ${end})...`);
+
+            try {
+                const response = await fetch('/api/revenue/sync-range', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        account_id: accountId, 
+                        start_date: start, 
+                        end_date: end 
+                    })
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    logSync(`✅ SUCCESS: Batch job submitted. Process ID: ${data.data.process_id}`);
+                    logSync(`Note: All ${data.data.dates_processed} days queued.`);
+                } else {
+                    logSync(`❌ ERROR: ${data.message}`, true);
+                }
+            } catch (error) {
+                logSync(`❌ FETCH ERROR: ${error.message}`, true);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // --- System Health & Load ---
         window.addEventListener('load', async () => {
             fetchTables();
+            // Set default dates to today/yesterday for convenience
+            const today = new Date().toISOString().split('T')[0];
+            const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+            
+            document.getElementById('sync-target-date').value = yesterday;
+            document.getElementById('range-end-date').value = yesterday;
+            document.getElementById('range-start-date').value = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+
             try {
                 const res = await fetch('/api/system/health');
                 const status = await res.json();

@@ -40,4 +40,13 @@ const verifyConnections = async () => {
   }
 };
 
+/**
+ * Gracefully close all database connection pools.
+ */
+export const closePools = async () => {
+  console.log('🔌 Closing database pools...');
+  await Promise.all([aiPool.end(), mainPool.end()]);
+  console.log('✅ All database pools closed.');
+};
+
 verifyConnections();
