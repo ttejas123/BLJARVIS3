@@ -479,7 +479,20 @@
                     <button id="sync-range-btn" onclick="syncDateRange()" style="margin-top: 1.5rem;">Execute Batch Job</button>
                 </div>
 
+                <!-- Account Sync -->
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="card-header">
+                        <div class="icon">🔄</div>
+                        <div class="card-title">Account Metadata Sync</div>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Sync missing domains from main database to local AI storage. Filters out numeric domains.</p>
+                    <button id="sync-accounts-btn" onclick="syncAccounts()" style="margin-top: 1rem; background: linear-gradient(135deg, #fbbf24, #f59e0b);">
+                        <span>Trigger Full Account Sync</span>
+                    </button>
+                </div>
+
                 <!-- Sync Logs -->
+
                 <div class="card" style="grid-column: 1 / -1;">
                     <div class="card-header">
                         <div class="icon">📜</div>
@@ -766,6 +779,39 @@
                 btn.disabled = false;
             }
         }
+
+        async function syncAccounts() {
+            const btn = document.getElementById('sync-accounts-btn');
+            
+            btn.disabled = true;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span>Synchronizing...</span>';
+            logSync(`Starting full account metadata synchronization...`);
+
+            try {
+                const response = await fetch('/api/account/sync', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    logSync(`✅ SUCCESS: ${data.message}`);
+                    logSync(`Stats: ${data.data.total_synced} synced, ${data.data.total_skipped} skipped (numeric).`);
+                    alert('Sync Successful!');
+                } else {
+                    logSync(`❌ ERROR: ${data.message}`, true);
+                    alert('Sync Failed: ' + data.message);
+                }
+            } catch (error) {
+                logSync(`❌ FETCH ERROR: ${error.message}`, true);
+                alert('Connection Error!');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
 
         // --- System Health & Load ---
         window.addEventListener('load', async () => {

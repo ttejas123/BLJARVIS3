@@ -205,3 +205,11 @@ CREATE TABLE account_revenue_job_log (
     error TEXT,
     created_at TIMESTAMP DEFAULT NOW()
 );
+
+-- AI Database: Accounts
+CREATE TABLE dim_account (
+    account_id INTEGER NOT NULL PRIMARY KEY,
+    domain     TEXT UNIQUE,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+

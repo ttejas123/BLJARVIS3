@@ -3,6 +3,7 @@ import aiRoutes from './ai.routes';
 import systemRoutes from './system.routes';
 import dbRoutes from './db.routes';
 import revenueRoutes from './revenue.routes';
+import accountRoutes from './account.routes';
 
 const router = Router();
 
@@ -11,5 +12,7 @@ router.use('/ai', aiRoutes);
 router.use('/system', systemRoutes);
 router.use('/db', dbRoutes);
 router.use('/revenue', revenueRoutes);
+router.use('/account', accountRoutes);
 
 export default router;
+
